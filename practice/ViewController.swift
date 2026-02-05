@@ -53,17 +53,31 @@ class ViewController: UIViewController {
         return srv
     }()
     
+    private let collectionView = CollectionView()
+    
     override func viewDidLoad() {
         super.viewDidLoad()
         addView()
         // 5
         makeConstraints()
         // 怎么回调闭包
+        let calendar = Calendar.current
+
+        let today = Date()
+
+        let components = calendar.dateComponents([.year, .month, .day, .weekday], from: today)
+        guard let year = components.year, let month = components.month, let weekday = components.weekday else { return }
+
+        print(year)
+        print(month)
+        print(weekday)
+
     }
     
     private func addView() {
         view.addSubview(textView)
         view.addSubview(starRateView)
+        view.addSubview(collectionView)
     }
     
     private func makeConstraints() {
@@ -77,6 +91,12 @@ class ViewController: UIViewController {
             make.centerX.equalToSuperview()
             make.size.equalTo(CGSize(width: 300, height: 50))
             make.top.equalTo(textView.snp.bottom).offset(20)
+        }
+        
+        collectionView.snp.makeConstraints { make in
+            make.top.equalTo(starRateView.snp.bottom).offset(20)
+            make.left.right.equalToSuperview().inset(25)
+            make.height.equalTo(320) // 需要设置高度
         }
     }
 }
