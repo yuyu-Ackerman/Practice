@@ -53,7 +53,7 @@ class ViewController: UIViewController {
         return srv
     }()
     
-    private let collectionView = CollectionView()
+    private let collectionView = CalendarCollectionView()
     
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -95,7 +95,7 @@ class ViewController: UIViewController {
         
         collectionView.snp.makeConstraints { make in
             make.top.equalTo(starRateView.snp.bottom).offset(20)
-            make.left.right.equalToSuperview().inset(25)
+            make.left.right.equalToSuperview().inset(50)
             make.height.equalTo(320) // 需要设置高度
         }
     }
