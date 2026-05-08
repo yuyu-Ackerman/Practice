@@ -7,11 +7,21 @@
 
 import UIKit
 import SnapKit
+import PhotosUI
 
 class ViewController: UIViewController {
     
+    private var isHiddenImageView: Bool = true
+    
+    private let webView = WebView()
+    
     // 这个值用来判断用户是否在文本框内输入了内容，初始状态是没有输入的
     private var isPlaceholderActive: Bool = true
+    
+    private let scrollView: UIScrollView = {
+        let sv = UIScrollView()
+        return sv
+    }()
     
     /// 文本框
     private lazy var textView: UITextView = {
@@ -53,7 +63,29 @@ class ViewController: UIViewController {
         return srv
     }()
     
-    private let collectionView = CalendarCollectionView()
+    private lazy var collectionView = CalendarCollectionView()
+    
+    private let imagePickerButton: UIButton = {
+        let btn = UIButton()
+        btn.setTitle("点击选择图片", for: .normal)
+        btn.setTitleColor(.blue, for: .normal)
+        btn.addTarget(self, action: #selector(imagePickerButtonTapped), for: .touchUpInside)
+        return btn
+    }()
+    
+    private let iimageView: UIImageView = {
+        let iv = UIImageView()
+        iv.isHidden = true
+        return iv
+    }()
+    
+    private lazy var tableView: UITableView = {
+        let tv = UITableView()
+        tv.delegate = self
+        tv.dataSource = self
+        tv.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
+        return tv
+    }()
     
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -75,12 +107,23 @@ class ViewController: UIViewController {
     }
     
     private func addView() {
-        view.addSubview(textView)
-        view.addSubview(starRateView)
-        view.addSubview(collectionView)
+        view.addSubview(scrollView)
+        
+        scrollView.addSubview(textView)
+        scrollView.addSubview(starRateView)
+        scrollView.addSubview(collectionView)
+        scrollView.addSubview(imagePickerButton)
+        scrollView.addSubview(iimageView)
+        scrollView.addSubview(tableView)
     }
     
     private func makeConstraints() {
+        scrollView.contentSize.width = view.bounds.width
+        scrollView.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+            print("YJH" + "\(scrollView.bounds.width)") // TODO: 为什么是0，哦。scrollView 和 contenSize 是分开的
+        }
+       
         textView.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
             make.top.equalToSuperview().offset(60)
@@ -95,8 +138,29 @@ class ViewController: UIViewController {
         
         collectionView.snp.makeConstraints { make in
             make.top.equalTo(starRateView.snp.bottom).offset(20)
-            make.left.right.equalToSuperview().inset(50)
+            // 减少左右间距，让日历显示更宽敞
+            make.left.right.equalTo(view).inset(15) // TODO: 宽度为0
             make.height.equalTo(320) // 需要设置高度
+        }
+        
+        imagePickerButton.snp.makeConstraints { make in
+            make.top.equalTo(collectionView.snp.bottom).offset(20)
+            make.centerX.equalToSuperview()
+            make.height.equalTo(20)
+        }
+        
+        iimageView.snp.makeConstraints { make in
+            make.top.equalTo(imagePickerButton.snp.bottom).offset(20)
+            make.left.equalToSuperview().inset(15)
+            // make.height.width.equalTo(200)
+        }
+        
+        tableView.snp.makeConstraints { make in
+            make.top.equalTo(iimageView.snp.bottom).offset(20)
+            //make.left.right.equalToSuperview().inset(15)
+            make.height.equalTo(500)
+            make.width.equalToSuperview()
+            make.bottom.equalToSuperview().inset(20)
         }
     }
 }
@@ -128,5 +192,64 @@ extension ViewController: UITextViewDelegate {
     }
 }
 
+extension ViewController {
+    @objc private func imagePickerButtonTapped() {
+        var config = PHPickerConfiguration()
+        config.filter = .images
+        config.selectionLimit = 1
+//        config.title = "选择"
+        let picker = PHPickerViewController(configuration: config)
+        picker.delegate = self
+        present(picker, animated: true, completion: nil)
+    }
+}
 
+extension ViewController: PHPickerViewControllerDelegate {
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        print("选择图片数量：\(results.count)")
+        guard results.count == 1 else { return }
+        guard let itemProvider = results.first?.itemProvider else { return }
+        dismiss(animated: true)
+        
+        if itemProvider.canLoadObject(ofClass: UIImage.self) {
+            itemProvider.loadObject(ofClass: UIImage.self) { object, error in
+                DispatchQueue.main.async {
+                    if let image = object as? UIImage {
+                        self.iimageView.isHidden = false
+                        self.iimageView.snp.remakeConstraints { make in
+                            make.top.equalTo(self.imagePickerButton.snp.bottom).offset(20)
+                            make.left.equalToSuperview().inset(15)
+                            make.height.width.equalTo(200)
+                        }
+                        self.iimageView.image = image
+                    }
+                }
+            }
+        }
+    }
+}
 
+extension ViewController: UITableViewDelegate {
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        print("选择了第\(indexPath.item + 1)个")
+        self.navigationController?.pushViewController(webView, animated: true)
+        present(webView, animated: true)
+    }
+}
+
+extension ViewController: UITableViewDataSource {
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        return 20
+    }
+    
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let celll = UITableViewCell(style: .subtitle, reuseIdentifier: "cell")
+        celll.textLabel?.text = "这是UITableView"
+        celll.detailTextLabel?.text = "点击加载 WKWebView 相关知识"
+        celll.imageView?.image = UIImage(named: "1")
+        
+        let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath)
+        cell.backgroundColor = .gray
+        return celll
+    }
+}

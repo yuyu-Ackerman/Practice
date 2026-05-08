@@ -67,6 +67,30 @@ class CalendarCollectionView: UICollectionView {
     }
 }
 
+// MARK: UICollectionViewDelegateFlowLayout
+extension CalendarCollectionView: UICollectionViewDelegateFlowLayout {
+    func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
+        // 获取 flowLayout 的配置
+        guard let layout = collectionViewLayout as? UICollectionViewFlowLayout else {
+            return CGSize(width: 40, height: 40)
+        }
+        
+        let sectionInset = layout.sectionInset
+        let interitemSpacing = layout.minimumInteritemSpacing
+        
+        // 计算可用宽度
+        // 总宽度 - 左边距 - 右边距 - (列数-1)*间距
+        let totalWidth = collectionView.bounds.width
+        let validWidth = totalWidth - sectionInset.left - sectionInset.right - (interitemSpacing * 6)
+        
+        // 向下取整，防止精度问题导致放不下
+        let itemWidth = floor(validWidth / 7)
+        
+        // 保持正方形
+        return CGSize(width: max(0, itemWidth), height: max(0, itemWidth))
+    }
+}
+
 // MARK: UICollectionViewDelegate
 extension CalendarCollectionView: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
